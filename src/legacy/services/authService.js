@@ -119,6 +119,21 @@ export const authService = {
     );
   },
 
+  async requestEmailChange(payload) {
+    return api.post(
+      "/users/email-change/request",
+      payload
+    );
+  },
+
+  async verifyEmailChange(token) {
+    return api.post(
+      "/auth/verify-email-change",
+      { token },
+      { skipAuth: true }
+    );
+  },
+
   getCurrentUser() {
     return getStoredUser();
   },

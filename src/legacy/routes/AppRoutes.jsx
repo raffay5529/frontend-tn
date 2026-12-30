@@ -13,6 +13,7 @@ import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
 import ForgotPassword from "../pages/auth/ForgotPassword";
 import ResetPassword from "../pages/auth/ResetPassword";
+import VerifyEmailChange from "../pages/auth/VerifyEmailChange";
 import ActivateAgent from "../pages/auth/ActivateAgent";
 
 // Public Pages
@@ -95,6 +96,10 @@ export default function AppRoutes() {
       <Route path="/activate-agent" element={<ActivateAgent />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password/:token" element={<ResetPassword />} />
+      <Route
+        path="/verify-email-change/:token"
+        element={<VerifyEmailChange />}
+      />
 
       {/* Public Website Routes */}
       <Route element={<MainLayout />}>

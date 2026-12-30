@@ -20,8 +20,12 @@ const paymentPlanService = {
     return api.patch(`/payment-management/plans/${planId}/payout`, payload);
   },
 
-  getReportSummary() {
-    return api.get("/payment-management/plans/reports/summary");
+  getReportSummary(params = {}) {
+    return api.get("/payment-management/plans/reports/summary", params);
+  },
+
+  getPlanProperties() {
+    return api.get("/payment-management/plans/properties");
   },
 
 };

@@ -43,6 +43,8 @@ const installmentBadge = (status) => {
 export default function ManagePaymentPlans() {
   const [plans, setPlans] = useState([]);
   const [summary, setSummary] = useState(null);
+  const [properties, setProperties] = useState([]);
+  const [propertyFilter, setPropertyFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -71,6 +73,7 @@ export default function ManagePaymentPlans() {
         page,
         limit: PAGE_SIZE,
         status: statusFilter === "all" ? undefined : statusFilter,
+        property: propertyFilter === "all" ? undefined : propertyFilter,
       });
       if (!response?.success) {
         throw new Error(response?.message || "Unable to load payment plans.");
@@ -84,14 +87,27 @@ export default function ManagePaymentPlans() {
     } finally {
       if (activeRequest === requestId.current) setLoading(false);
     }
-  }, [page, statusFilter]);
+  }, [page, statusFilter, propertyFilter]);
 
   const loadSummary = useCallback(async () => {
     try {
-      const response = await paymentPlanService.getReportSummary();
+      const response = await paymentPlanService.getReportSummary({
+        property: propertyFilter === "all" ? undefined : propertyFilter,
+      });
       if (response?.success) setSummary(response.summary);
     } catch {
       // summary is optional
+    }
+  }, [propertyFilter]);
+
+  const loadProperties = useCallback(async () => {
+    try {
+      const response = await paymentPlanService.getPlanProperties();
+      if (response?.success && Array.isArray(response.properties)) {
+        setProperties(response.properties);
+      }
+    } catch {
+      // dropdown is optional; plans still work without it
     }
   }, []);
 
@@ -101,11 +117,12 @@ export default function ManagePaymentPlans() {
       if (!active) return;
       loadPlans();
       loadSummary();
+      loadProperties();
     });
     return () => {
       active = false;
     };
-  }, [loadPlans, loadSummary]);
+  }, [loadPlans, loadSummary, loadProperties]);
 
   const openDetail = async (plan) => {
     setDetailLoading(true);
@@ -175,12 +192,51 @@ export default function ManagePaymentPlans() {
     }
   };
 
+  const selectedProperty =
+    propertyFilter === "all"
+      ? null
+      : properties.find((p) => String(p._id) === String(propertyFilter)) || null;
+
+  const statsScopeLabel =
+    propertyFilter === "all"
+      ? "All Properties"
+      : selectedProperty
+        ? selectedProperty.location?.city
+          ? `${selectedProperty.title} — ${selectedProperty.location.city}`
+          : selectedProperty.title
+        : "Selected Property";
+
+  const installmentStats = summary?.installments || {};
+  const installmentTotal =
+    (installmentStats.paid || 0) +
+    (installmentStats.pending || 0) +
+    (installmentStats.overdue || 0) +
+    (installmentStats.failed || 0) +
+    (installmentStats.refunded || 0);
+
   const columns = [
     {
       key: "property",
       label: "Property",
       render: (row) => (
-        <div>
+        <div
+          role="button"
+          tabIndex={0}
+          title="Show payment plans for this property"
+          style={{ cursor: "pointer" }}
+          onClick={() => {
+            if (row.property?._id) {
+              setPage(1);
+              setPropertyFilter(String(row.property._id));
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && row.property?._id) {
+              setPage(1);
+              setPropertyFilter(String(row.property._id));
+            }
+          }}
+        >
           <div className="tn-admin-cell-title">{row.property?.title || "—"}</div>
           <div className="tn-admin-cell-sub">{row.property?.location?.city || ""}</div>
         </div>
@@ -254,25 +310,123 @@ export default function ManagePaymentPlans() {
       />
 
       {summary && (
-        <div className="tn-admin-stats-grid" style={{ marginBottom: 20 }}>
-          {[
-            { label: "Total Contracted", value: formatAmount(summary.totalContracted) },
-            { label: "Collected", value: formatAmount(summary.totalCollected) },
-            { label: "Remaining", value: formatAmount(summary.totalRemaining) },
-            { label: "Overdue", value: formatAmount(summary.totalOverdue) },
-            { label: "Active Plans", value: summary.activePlans },
-            { label: "Completed Plans", value: summary.completedPlans },
-          ].map((stat) => (
-            <div key={stat.label} className="tn-admin-stat-card">
-              <span className="tn-admin-stat-label">{stat.label}</span>
-              <strong className="tn-admin-stat-value">{stat.value}</strong>
-            </div>
-          ))}
-        </div>
+        <section className="tn-payment-stats" aria-label="Payment statistics">
+          <div className="tn-payment-stats-header">
+            <h3 className="tn-payment-stats-title">Payment Statistics</h3>
+            <span className="tn-payment-stats-scope">{statsScopeLabel}</span>
+          </div>
+
+          <div className="tn-payment-stats-grid">
+            {[
+              ...(propertyFilter === "all"
+                ? []
+                : [
+                    {
+                      label: "Total Contracted",
+                      value: formatAmount(summary.totalContracted),
+                      variant: "accent",
+                    },
+                    {
+                      label: "Collected",
+                      value: formatAmount(summary.totalCollected),
+                      variant: "success",
+                    },
+                    {
+                      label: "Remaining",
+                      value: formatAmount(summary.totalRemaining),
+                      variant: "accent",
+                    },
+                    {
+                      label: "Overdue",
+                      value: formatAmount(summary.totalOverdue),
+                      variant: "danger",
+                    },
+                  ]),
+              { label: "Active Plans", value: summary.activePlans ?? 0 },
+              {
+                label: "Completed Plans",
+                value: summary.completedPlans ?? 0,
+                variant: "success",
+              },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className={`tn-payment-stat-card${
+                  stat.variant ? ` tn-payment-stat-card--${stat.variant}` : ""
+                }`}
+              >
+                <span className="tn-payment-stat-label">{stat.label}</span>
+                <strong className="tn-payment-stat-value">{stat.value}</strong>
+              </div>
+            ))}
+          </div>
+
+          {propertyFilter !== "all" && (
+          <div className="tn-payment-installments">
+            <h4 className="tn-payment-installments-title">Installment Breakdown</h4>
+            {installmentTotal > 0 ? (
+              <div className="tn-payment-installments-grid">
+                {[
+                  { label: "Total Installments", value: installmentTotal },
+                  {
+                    label: "Paid",
+                    value: installmentStats.paid || 0,
+                    variant: "paid",
+                  },
+                  {
+                    label: "Pending",
+                    value: installmentStats.pending || 0,
+                  },
+                  {
+                    label: "Overdue",
+                    value: installmentStats.overdue || 0,
+                    variant: "overdue",
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className={`tn-payment-installment-item${
+                      item.variant ? ` tn-payment-installment-item--${item.variant}` : ""
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    <strong>{item.value}</strong>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="tn-payment-installments-empty">
+                {selectedProperty
+                  ? "No installment schedules for this property — plans are settled as full payments or have no installments yet."
+                  : "No installment schedules recorded yet."}
+              </p>
+            )}
+          </div>
+          )}
+        </section>
       )}
 
       <div className="tn-admin-toolbar">
         <div className="tn-admin-filter-bar">
+          <Select
+            label="Property"
+            name="propertyFilter"
+            placeholder=""
+            value={propertyFilter}
+            onChange={(e) => {
+              setPage(1);
+              setPropertyFilter(e.target.value);
+            }}
+            options={[
+              { value: "all", label: "All Properties" },
+              ...properties.map((property) => ({
+                value: String(property._id),
+                label: property.location?.city
+                  ? `${property.title} — ${property.location.city}`
+                  : property.title,
+              })),
+            ]}
+          />
           {PLAN_STATUS_OPTIONS.map((option) => (
             <button
               key={option.value}
@@ -373,8 +527,33 @@ export default function ManagePaymentPlans() {
               </Button>
             </div>
 
-            <h4 style={{ margin: "8px 0" }}>Installments</h4>
-            <table className="tn-table" style={{ width: "100%" }}>
+            {(() => {
+              const installments = detail.installments || [];
+              const isFullPayment =
+                detail.agreement?.agreedProposal?.type === "full_payment" ||
+                (installments.length === 1 &&
+                  /full\s*payment/i.test(installments[0]?.label || ""));
+
+              if (isFullPayment) {
+                return (
+                  <div className="tn-admin-modal-detail" style={{ marginTop: 8 }}>
+                    <div className="tn-admin-modal-row">
+                      <span>Payment Type</span>
+                      <strong>Full Payment</strong>
+                    </div>
+                    <div className="tn-admin-modal-row">
+                      <span>Amount</span>
+                      <strong>{formatAmount(detail.totalAmount, detail.currency)}</strong>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <>
+                  <h4 style={{ margin: "8px 0" }}>Installments</h4>
+                  {installments.length ? (
+                    <table className="tn-table" style={{ width: "100%" }}>
               <thead>
                 <tr>
                   <th>#</th>
@@ -420,7 +599,13 @@ export default function ManagePaymentPlans() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+                    </table>
+                  ) : (
+                    <p>No installment schedule is recorded.</p>
+                  )}
+                </>
+              );
+            })()}
           </div>
         )}
       </Modal>

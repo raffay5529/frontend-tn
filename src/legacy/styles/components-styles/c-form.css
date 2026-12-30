@@ -138,6 +138,12 @@
   color: var(--accent-gold-light);
 }
 
+.tn-email-action {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -6px;
+}
+
 @media (max-width: 720px) {
   .tn-form-grid-2,
   .tn-form-grid-3 {

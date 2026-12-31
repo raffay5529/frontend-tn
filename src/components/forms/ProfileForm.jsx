@@ -9,6 +9,7 @@ export default function ProfileForm({
   serverError = "",
   successMessage = "",
   showBuyerFields = false,
+  emailAction = null,
 }) {
   const [formData, setFormData] = useState({
     name: initialValues.name || "",
@@ -94,9 +95,17 @@ export default function ProfileForm({
           placeholder="name@example.com"
           value={formData.email}
           readOnly
-          helperText="Email address cannot be changed here."
+          helperText={
+            emailAction
+              ? "Verify a new address via email confirmation."
+              : "Email address cannot be changed here."
+          }
         />
       </div>
+
+      {emailAction && (
+        <div className="tn-email-action">{emailAction}</div>
+      )}
 
       <div className="tn-form-grid-2">
         <Input

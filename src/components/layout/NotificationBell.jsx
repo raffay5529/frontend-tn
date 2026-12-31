@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell, CheckCheck, RefreshCw, Trash2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/lib/router";
 import { useNotifications } from "../../context/NotificationContext";
 import { useAuth } from "../../hooks/useAuth";
+import { ListSkeleton } from "../common/Skeleton";
 
 const formatDate = (date) => {
   const parsedDate = new Date(date);
@@ -21,6 +22,7 @@ const PROFILE_BY_ROLE = {
   seller: "/seller/profile",
   agent: "/agent/profile",
   admin: "/admin/profile",
+  super_admin: "/admin/profile",
 };
 
 const DASHBOARD_BY_ROLE = {
@@ -28,6 +30,7 @@ const DASHBOARD_BY_ROLE = {
   seller: "/seller/dashboard",
   agent: "/agent/dashboard",
   admin: "/admin/dashboard",
+  super_admin: "/admin/dashboard",
 };
 
 const resolveNotificationTarget = (notification, role) => {
@@ -41,7 +44,7 @@ const resolveNotificationTarget = (notification, role) => {
   const profilePath = PROFILE_BY_ROLE[role] || dashboardPath;
 
   if (notification?.relatedContact) {
-    if (role === "admin") return "/admin/contact-messages";
+    if (["admin", "super_admin"].includes(role)) return "/admin/contact-messages";
     if (role === "agent") return "/agent/contact-messages";
   }
 
@@ -59,12 +62,12 @@ const resolveNotificationTarget = (notification, role) => {
   if (type === "inquiry") {
     if (role === "seller") return "/seller/inquiries";
     if (role === "agent") return "/agent/leads";
-    if (role === "admin") return "/admin/inquiries";
+    if (["admin", "super_admin"].includes(role)) return "/admin/inquiries";
     return "/buyer/inquiries";
   }
 
   if (type === "review") {
-    if (role === "admin") return "/admin/reviews";
+    if (["admin", "super_admin"].includes(role)) return "/admin/reviews";
     if (role === "agent") return "/agent/performance";
     return "/buyer/reviews";
   }
@@ -73,7 +76,7 @@ const resolveNotificationTarget = (notification, role) => {
 
   if (isDeal) {
     if (role === "agent") return "/agent/deals";
-    if (role === "admin") return "/admin/deals";
+    if (["admin", "super_admin"].includes(role)) return "/admin/deal-approvals";
     if (role === "seller") return "/seller/deals";
     return "/buyer/deals";
   }
@@ -86,7 +89,7 @@ const resolveNotificationTarget = (notification, role) => {
 
   if (type === "property") {
     if (role === "seller") return "/seller/properties";
-    if (role === "admin") return "/admin/properties";
+    if (["admin", "super_admin"].includes(role)) return "/admin/properties";
     if (role === "agent") return "/agent/properties";
     return propertyPath;
   }
@@ -189,7 +192,7 @@ export default function NotificationBell() {
           )}
 
           {loading && notifications.length === 0 ? (
-            <p className="tn-notification-empty">Loading notifications…</p>
+            <ListSkeleton count={4} />
           ) : notifications.length === 0 ? (
             <p className="tn-notification-empty">You have no notifications yet.</p>
           ) : (

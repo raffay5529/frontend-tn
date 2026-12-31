@@ -30,12 +30,17 @@ export const API_BASE_URL = (configuredApiUrl || DEFAULT_API_URL).replace(
 
 const TOKEN_KEY = "tn_auth_token";
 const USER_KEY = "tn_auth_user";
+export const AUTH_USER_STORAGE_KEY = USER_KEY;
+export const SESSION_ACTIVITY_STORAGE_KEY = "tn_auth_last_activity";
+
+const isBrowser = typeof window !== "undefined";
 
 export function getAuthToken() {
-  return localStorage.getItem(TOKEN_KEY) || "";
+  return isBrowser ? localStorage.getItem(TOKEN_KEY) || "" : "";
 }
 
 export function setAuthToken(token) {
+  if (!isBrowser) return;
   if (token) {
     localStorage.setItem(TOKEN_KEY, token);
   } else {
@@ -44,6 +49,7 @@ export function setAuthToken(token) {
 }
 
 export function getStoredUser() {
+  if (!isBrowser) return null;
   try {
     const raw = localStorage.getItem(USER_KEY);
     return raw ? JSON.parse(raw) : null;
@@ -53,6 +59,7 @@ export function getStoredUser() {
 }
 
 export function setStoredUser(user) {
+  if (!isBrowser) return;
   if (user) {
     localStorage.setItem(USER_KEY, JSON.stringify(user));
   } else {
@@ -61,6 +68,7 @@ export function setStoredUser(user) {
 }
 
 export function clearAuthSession() {
+  if (!isBrowser) return;
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
 }
@@ -156,6 +164,9 @@ export async function apiRequest(endpoint, options = {}) {
   if (!response.ok) {
     if (response.status === 401 && !skipAuth) {
       clearAuthSession();
+      if (endpoint !== "/auth/me" && typeof window !== "undefined") {
+        window.dispatchEvent(new Event("auth:session-expired"));
+      }
     }
 
     const error = new Error(

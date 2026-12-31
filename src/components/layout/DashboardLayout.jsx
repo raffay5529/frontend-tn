@@ -1,10 +1,12 @@
+"use client";
+
 import { useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, useLocation } from "@/lib/router";
 import Sidebar from "./Sidebar";
 import NotificationBell from "./NotificationBell";
 import { useAuth } from "../../hooks/useAuth";
 
-export default function DashboardLayout({ role: propRole }) {
+export default function DashboardLayout({ role: propRole, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user } = useAuth();
   const { pathname } = useLocation();
@@ -51,9 +53,7 @@ export default function DashboardLayout({ role: propRole }) {
           </div>
         </header>
 
-        <main className="tn-dashboard-content">
-          <Outlet />
-        </main>
+        <main className="tn-dashboard-content">{children}</main>
       </div>
     </div>
   );

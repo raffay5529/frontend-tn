@@ -65,6 +65,10 @@ export const authService = {
     return user;
   },
 
+  touchSession() {
+    return api.post("/auth/activity", {});
+  },
+
   async logout() {
     try {
       return await api.post(
@@ -112,6 +116,21 @@ export const authService = {
     return api.patch(
       "/users/change-password",
       passwordData
+    );
+  },
+
+  async requestEmailChange(payload) {
+    return api.post(
+      "/users/email-change/request",
+      payload
+    );
+  },
+
+  async verifyEmailChange(token) {
+    return api.post(
+      "/auth/verify-email-change",
+      { token },
+      { skipAuth: true }
     );
   },
 

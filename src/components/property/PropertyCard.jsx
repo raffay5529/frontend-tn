@@ -1,5 +1,6 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router";
 import PropertyBadge from "./PropertyBadge";
+import ImageWithSkeleton from "../common/ImageWithSkeleton";
 
 function fallbackPrice(price, currency = "PKR") {
   if (price === undefined || price === null || price === "") return "Price on Request";
@@ -23,11 +24,12 @@ export default function PropertyCard({
     price,
     currency = "PKR",
     propertyType = "Villa",
-    purpose = "For Sale",
+    listingType,
+    purpose: purposeProp,
     bedrooms,
     bathrooms,
     area,
-    areaUnit = "Marla",
+    areaUnit: areaUnitProp,
     featured = false,
     images = [],
     image,
@@ -41,9 +43,27 @@ export default function PropertyCard({
     activeAgent?.agentType === "rent" ? "Rental Agent" : "Sale Agent";
   const whatsappDigits = String(activeAgent?.whatsapp || activeAgent?.phone || "")
     .replace(/\D/g, "");
+  const purpose =
+    purposeProp ||
+    (String(listingType || "").toLowerCase() === "rent" ? "For Rent" : "For Sale");
   const purposeFilter = String(purpose).toLowerCase().includes("rent")
     ? "rent"
     : "sale";
+  const areaValue =
+    typeof area === "object" && area !== null ? area.value : area;
+  const areaUnit =
+    typeof area === "object" && area !== null
+      ? area.unit
+      : areaUnitProp || "";
+  const locationText =
+    typeof location === "object" && location !== null
+      ? [location.area, location.sectorBlock, location.city]
+          .filter(Boolean)
+          .join(", ") || "Location unavailable"
+      : location;
+  const typeLabel = String(propertyType || "")
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
   const coverImage =
     images?.[0]?.url ||
     images?.[0] ||
@@ -56,14 +76,12 @@ export default function PropertyCard({
     <article className="tn-prop-card">
       <div className="tn-prop-media">
         <Link to={propId ? `/properties/${propId}` : "/properties"} className="tn-prop-img-link">
-          <img
+          <ImageWithSkeleton
+            key={coverImage}
             src={coverImage}
             alt={title}
             className="tn-prop-img"
             loading="lazy"
-            onError={(e) => {
-              e.currentTarget.src = "/images/placeholders/property-placeholder.jpg";
-            }}
           />
         </Link>
 
@@ -91,7 +109,7 @@ export default function PropertyCard({
         )}
 
         <div className="tn-prop-type-tag">
-          <PropertyBadge label={propertyType} variant="type" />
+          <PropertyBadge label={typeLabel || "Property"} variant="type" />
         </div>
       </div>
 
@@ -109,7 +127,7 @@ export default function PropertyCard({
           </Link>
         </h3>
 
-        <p className="tn-prop-location">{location}</p>
+        <p className="tn-prop-location">{locationText}</p>
 
         <div className="tn-prop-specs">
           {bedrooms !== undefined && bedrooms !== null && (
@@ -118,9 +136,9 @@ export default function PropertyCard({
           {bathrooms !== undefined && bathrooms !== null && (
             <span>{bathrooms} Baths</span>
           )}
-          {area && (
+          {areaValue !== undefined && areaValue !== null && areaValue !== "" && (
             <span>
-              {area} {areaUnit}
+              {areaValue} {areaUnit}
             </span>
           )}
         </div>
